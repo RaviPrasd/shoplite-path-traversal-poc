@@ -29,12 +29,6 @@ public class DocumentStore {
         return root + "/invoices/private/";
     }
 
-    /**
-     * Intentionally vulnerable teaching example. The canonical path is used for the actual
-     * read, and is constrained to the overall demo data root. However, it is NOT constrained
-     * to publicDir(), so ../private/<fixture> can cross from public to private fixtures.
-     * This keeps the exercise contained to seeded demo data rather than arbitrary host files.
-     */
     public ResponseEntity<byte[]> openVulnerable(String baseDir, String fileName) throws IOException {
         File base = new File(baseDir).getCanonicalFile();
         File file = new File(base, fileName).getCanonicalFile();
@@ -43,21 +37,14 @@ public class DocumentStore {
         if (!file.toPath().startsWith(sandbox.toPath())) {
             return forbidden(file);
         }
+
         return read(file, fileName);
     }
 
-    /**
-     * Secure counterpart. It follows the same canonicalize -> boundary-check -> read sequence,
-     * but enforces the requested base directory as the boundary. The account interceptor also
-     * requires an exact per-user filename before this method is reached.
-     */
     public ResponseEntity<byte[]> openSecure(String baseDir, String fileName) throws IOException {
         File base = new File(baseDir).getCanonicalFile();
         File file = new File(base, fileName).getCanonicalFile();
 
-        if (!file.toPath().startsWith(base.toPath())) {
-            return forbidden(file);
-        }
         return read(file, fileName);
     }
 
@@ -71,6 +58,7 @@ public class DocumentStore {
 
     private ResponseEntity<byte[]> read(File file, String fileName) throws IOException {
         String resolved = displayPath(file);
+
         if (!file.isFile()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .header("X-Demo-Resolved-Path", resolved)
@@ -78,11 +66,11 @@ public class DocumentStore {
                     .body("not found".getBytes(StandardCharsets.UTF_8));
         }
 
-        // Read the canonicalized target, not the original user-controlled path.
         byte[] body = Files.readAllBytes(file.toPath());
         MediaType type = fileName.toLowerCase(Locale.ROOT).endsWith(".pdf")
                 ? MediaType.APPLICATION_PDF
                 : MediaType.TEXT_PLAIN;
+
         return ResponseEntity.ok()
                 .header("X-Demo-Resolved-Path", resolved)
                 .contentType(type)

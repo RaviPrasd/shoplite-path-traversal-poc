@@ -16,13 +16,11 @@ public class DocumentController {
         this.store = store;
     }
 
-    // Finding B1 (pre-login)
     @GetMapping("/public/invoice")
     public ResponseEntity<byte[]> sampleInvoice(@RequestParam String file) throws IOException {
         return store.openVulnerable(store.publicDir(), file);
     }
 
-    // Finding B2 (post-login)
     @GetMapping("/account/invoice")
     public ResponseEntity<byte[]> myInvoice(@RequestParam String file) throws IOException {
         return store.openSecure(store.privateDir(), file);
