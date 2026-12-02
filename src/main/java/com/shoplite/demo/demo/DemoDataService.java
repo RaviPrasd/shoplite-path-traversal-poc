@@ -21,15 +21,23 @@ public class DemoDataService {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder encoder;
     private final DemoFlags flags;
-    private final String seedPassword;
+    private final String aliceSeedPassword;
+    private final String bobSeedPassword;
 
-    public DemoDataService(DataSource dataSource, JdbcTemplate jdbc, PasswordEncoder encoder, DemoFlags flags,
-                           @Value("${demo.seed-password}") String seedPassword) {
+    public DemoDataService(
+            DataSource dataSource,
+            JdbcTemplate jdbc,
+            PasswordEncoder encoder,
+            DemoFlags flags,
+            @Value("${demo.alice-password}") String aliceSeedPassword,
+            @Value("${demo.bob-password}") String bobSeedPassword) {
+
         this.dataSource = dataSource;
         this.jdbc = jdbc;
         this.encoder = encoder;
         this.flags = flags;
-        this.seedPassword = seedPassword;
+        this.aliceSeedPassword = aliceSeedPassword;
+        this.bobSeedPassword = bobSeedPassword;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -41,14 +49,20 @@ public class DemoDataService {
         new ResourceDatabasePopulator(
                 new ClassPathResource("db/schema.sql"),
                 new ClassPathResource("db/seed.sql")).execute(dataSource);
-        insertUser("alice", ALICE_ACCOUNT);
-        insertUser("bob", BOB_ACCOUNT);
+
+        insertUser("alice", ALICE_ACCOUNT, aliceSeedPassword);
+        insertUser("bob", BOB_ACCOUNT, bobSeedPassword);
+
         flags.resetToDefaults();
     }
 
-    private void insertUser(String username, String accountId) {
-        jdbc.update("INSERT INTO users (username, password, enabled, account_id) VALUES (?, ?, TRUE, ?)",
-                username, encoder.encode(seedPassword), accountId);
-        jdbc.update("INSERT INTO authorities (username, authority) VALUES (?, 'ROLE_USER')", username);
+    private void insertUser(String username, String accountId, String password) {
+        jdbc.update(
+                "INSERT INTO users (username, password, enabled, account_id) VALUES (?, ?, TRUE, ?)",
+                username, encoder.encode(password), accountId);
+
+        jdbc.update(
+                "INSERT INTO authorities (username, authority) VALUES (?, 'ROLE_USER')",
+                username);
     }
 }
