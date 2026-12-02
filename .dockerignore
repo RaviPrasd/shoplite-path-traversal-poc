@@ -1,0 +1,10 @@
+target
+.git
+.idea
+*.iml
+
+# Local configuration and secrets
+config/
+.env
+.env.*
+!.env.example

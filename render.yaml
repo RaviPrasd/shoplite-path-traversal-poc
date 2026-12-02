@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: shoplite-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /public/health
+    envVars:
+      - key: DEMO_ADMIN_TOKEN
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
